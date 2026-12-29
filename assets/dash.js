@@ -53,7 +53,7 @@
     $('gerbang').hidden = true; $('dash').hidden = false;
     $('heroSite').textContent = D.instansi + ' · ' + D.site;
     $('kakiWaktu').textContent = 'Data diperbarui ' + D.dibuat + ' WITA. Total ' + fmt(D.konsultasi.total) + ' kunjungan konsultasi (' + fmt(D.konsultasi.followUp) + ' follow up).';
-    heroDanSkor(); banding(); grafik(); treemap(); flipKartu(); followUp();
+    heroDanSkor(); banding(); grafik(); treemap(); bmi(); flipKartu(); followUp();
   }
 
   var namaPeriode = function () { return { semua: 'sejak awal', bulan: 'bulan ini', minggu: 'minggu ini' }[PERIODE]; };
@@ -92,7 +92,8 @@
       ['Obesitas (IMT > 27)', k.imt27, pct(k.imt27, k.n) + '% pekerja', 'merah', 'imt27', '#B9372C'],
       ['Obesitas II (IMT > 30)', k.imt30, pct(k.imt30, k.n) + '% pekerja', 'merah', 'imt30', '#B9372C'],
       ['Gizi kurang (IMT < 18,5)', k.kurus, pct(k.kurus, k.n) + '% pekerja', '', 'kurus', '#4A5864'],
-      ['Penerima menu BMI', k.bmi, 'diisi ahli gizi di sheet Penilaian', 'biru', null, '#1D5FAD'],
+      D.bmi ? ['Penerima menu BMI', D.bmi.n, (D.bmi.pctPatuh == null ? 'belum jatuh tempo lapor' : D.bmi.pctPatuh + '% patuh lapor diri') + ' · daftar aktif', 'biru', null, '#1D5FAD']
+        : ['Penerima menu BMI', k.bmi, 'diisi ahli gizi di sheet Penilaian', 'biru', null, '#1D5FAD'],
       ['Perubahan positif', k.positif, k.dinilai ? pct(k.positif, k.dinilai) + '% dari yang ditimbang ulang' : 'belum ada timbang ulang', 'hijau', 'positif', '#2B7A4B'],
       ['Ikut Program Fit 3 bulan', k.fit, 'dari ' + fmt(k.kandidatFit) + ' kandidat (IMT > 27)', 'k3', 'fit', '#9A6B00'],
       ['Prioritas tinggi (P1)', k.p1, pct(k.p1, k.n) + '% pekerja', 'merah', 'p1', '#B9372C'],
@@ -178,6 +179,26 @@
   }
   var ukuranLama = 0;
   window.addEventListener('resize', function () { if (D && Math.abs(window.innerWidth - ukuranLama) > 40) { ukuranLama = window.innerWidth; treemap(); } });
+
+  /* ---------- penerima menu BMI & kepatuhan ---------- */
+  var WARNA_ST = { 'Patuh': '#2B7A4B', 'Terlambat': '#9A6B00', 'Tidak lapor': '#B9372C', 'Belum pernah lapor': '#7A1F18', 'Belum jatuh tempo': '#9AA5AE' };
+  function bmi() {
+    var B = D.bmi; $('secBmi').hidden = !B; if (!B) return;
+    $('subBmi').textContent = B.n + ' penerima aktif (rata-rata ' + fmt(B.rataDurasi) + ' hari). Aturan lapor: isi skrining paling lambat ' + B.aturan.pertama + ' hari setelah mulai, lalu Follow up setiap ' + B.aturan.berkala + ' hari. Dicocokkan lewat NRP, tanpa menampilkan nama.';
+    $('bmiPct').textContent = B.pctPatuh == null ? '–' : B.pctPatuh + '%';
+    $('bmiPctKet').textContent = 'patuh lapor (' + B.patuh + ' dari ' + B.jatuhTempo + ' yang sudah jatuh tempo)';
+    $('bmiStatus').innerHTML = '<div class="batang-tumpuk" role="img" aria-label="' + esc(B.status.map(function (x) { return x[0] + ' ' + x[1]; }).join(', ')) + '">' +
+      B.status.filter(function (x) { return x[1]; }).map(function (x) { return '<div style="flex:' + x[1] + ';background:' + WARNA_ST[x[0]] + '">' + x[1] + '</div>'; }).join('') + '</div>' +
+      '<div style="margin-top:10px">' + B.status.map(function (x) { return '<div class="st-baris"><span><i style="background:' + WARNA_ST[x[0]] + '"></i>' + esc(x[0]) + '</span><b>' + x[1] + '</b></div>'; }).join('') + '</div>';
+    $('bmiMess').innerHTML = B.mess.map(function (m) {
+      var p = m[3] ? Math.round(m[2] / m[3] * 100) : null;
+      return '<div class="bar-baris"><span>' + esc(m[0]) + '</span><div class="trek" title="' + esc(m[2] + ' patuh dari ' + m[3] + ' jatuh tempo (' + m[1] + ' penerima)') + '"><div style="width:' + (p || 0) + '%;background:' + (p >= 80 ? '#2B7A4B' : p >= 50 ? '#9A6B00' : '#B9372C') + '"></div></div><b>' + (p == null ? '–' : p + '%') + ' <span style="color:#76838E;font-weight:500">/' + m[1] + '</span></b></div>';
+    }).join('') + '<p class="kecil" style="margin-top:8px">% patuh dari penerima yang sudah jatuh tempo; angka kecil = jumlah penerima.</p>';
+    var mx = Math.max.apply(null, B.durasi.map(function (d) { return d[1]; }).concat([1]));
+    $('bmiDurasi').innerHTML = B.durasi.map(function (d) { return '<div class="bar-baris"><span>' + esc(d[0]) + '</span><div class="trek"><div style="width:' + Math.round(d[1] / mx * 100) + '%;background:#1D5FAD"></div></div><b>' + d[1] + '</b></div>'; }).join('');
+    $('bmiBB').innerHTML = B.dBB.n ? 'Dari <b>' + B.dBB.n + '</b> penerima yang sudah lapor ≥ 2 kali: rata-rata perubahan BB <b>' + (B.dBB.rata > 0 ? '+' : '') + String(B.dBB.rata).replace('.', ',') + ' kg</b>, ' + B.dBB.turun + ' orang BB turun.'
+      : 'Perubahan BB muncul setelah penerima lapor minimal 2 kali.';
+  }
 
   /* ---------- flip card ---------- */
   function flipKartu() {
