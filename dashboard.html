@@ -72,6 +72,16 @@
       </div>
     </section>
 
+    <section aria-labelledby="hRisk">
+      <h2 id="hRisk">Status gizi &amp; risiko</h2>
+      <p class="sub" id="subRisk"></p>
+      <div class="tiga">
+        <div class="panel"><h3 class="h3">Sunburst status gizi</h3><div id="sunburst" class="viz"></div><p class="kecil">Lingkar dalam: kelompok gizi · lingkar luar: kategori IMT</p></div>
+        <div class="panel"><h3 class="h3">Prioritas tindak lanjut</h3><div id="donutP" class="viz"></div></div>
+        <div class="panel"><h3 class="h3">Risiko pola makan</h3><div id="donutPola" class="viz"></div></div>
+      </div>
+    </section>
+
     <section aria-labelledby="hPeta">
       <div class="judul-baris">
         <h2 id="hPeta">Komposisi</h2>
@@ -97,6 +107,27 @@
         <div class="panel"><h3 class="h3">Kepatuhan per mess</h3><div id="bmiMess"></div></div>
         <div class="panel"><h3 class="h3">Lama menerima menu BMI</h3><div id="bmiDurasi"></div><p class="bmi-bb" id="bmiBB"></p></div>
       </div>
+    </section>
+
+    <section aria-labelledby="hJab">
+      <h2 id="hJab">Profil per kelompok jabatan</h2>
+      <p class="sub">Bubble chart: posisi ke kanan = rata-rata IMT lebih tinggi, ke atas = skor pola makan lebih berisiko, besar lingkaran = jumlah pekerja, makin merah = makin banyak obesitas.</p>
+      <div class="panel"><div id="bubble" class="viz"></div>
+        <details class="rinci"><summary>Tabel lengkap per jabatan</summary><div id="tabJab"></div></details></div>
+    </section>
+
+    <section aria-labelledby="hLengkap">
+      <h2 id="hLengkap">Data lengkap</h2>
+      <p class="sub" id="subLengkap"></p>
+      <div class="dua">
+        <div class="panel"><h3 class="h3">Indikator utama</h3><div id="lkUtama"></div></div>
+        <div class="panel"><h3 class="h3">Perilaku makan &amp; gaya hidup berisiko</h3><p class="kecil">Batang gelap = risiko tinggi (skor 2) · batang muda = perlu perbaikan (skor ≥ 1)</p><div id="lkPerilaku"></div></div>
+        <div class="panel"><h3 class="h3">Kondisi klinis &amp; laboratorium</h3><p class="kecil">% dari pekerja yang mengisi data tersebut</p><div id="lkKlinis"></div></div>
+        <div class="panel"><h3 class="h3">Kesiapan berubah</h3><div id="lkTahap"></div><h3 class="h3" style="margin-top:18px">Stres &amp; kelelahan kerja</h3><div id="lkStres"></div></div>
+        <div class="panel"><h3 class="h3">Pengetahuan gizi</h3><p class="kecil">Baik = 100 · Cukup 80–99 · Kurang &lt; 80</p><div id="lkTes"></div></div>
+        <div class="panel"><h3 class="h3">Anemia &amp; kesehatan ibu</h3><div id="lkAnemia"></div></div>
+      </div>
+      <div class="panel" style="margin-top:12px"><h3 class="h3">Profil per departemen</h3><div id="lkDept"></div></div>
     </section>
 
     <section aria-labelledby="hPrio">

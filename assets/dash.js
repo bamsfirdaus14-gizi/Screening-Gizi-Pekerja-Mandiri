@@ -45,7 +45,7 @@
       });
     });
   }
-  pasangTab('.periode', 'data-p', function (v) { PERIODE = v; heroDanSkor(); flipKartu(); });
+  pasangTab('.periode', 'data-p', function (v) { PERIODE = v; heroDanSkor(); flipKartu(); risiko(); jabatan(); lengkap(); });
   pasangTab('#hTren + .tukar', 'data-g', function (v) { GRAFIK = v; grafik(); });
   pasangTab('#hPeta + .tukar', 'data-t', function (v) { PETA = v; treemap(); });
 
@@ -57,7 +57,7 @@
     $('kakiLink').innerHTML = [a(L.dataWeb, 'Semua angka dashboard ini di spreadsheet'), a(L.kepatuhan, 'Kepatuhan BMI per orang'), a(L.spreadsheet, 'Buka spreadsheet')].filter(Boolean).join(' · ') +
       (L.spreadsheet ? ' <span>(hanya untuk yang diberi akses spreadsheet)</span>' : '');
     $('linkBmi').innerHTML = L.kepatuhan ? 'Daftar nama, tanggal lapor terakhir, dan status tiap penerima: ' + a(L.kepatuhan, 'sheet Kepatuhan BMI') + (L.penerima ? ' · daftar penerima: ' + a(L.penerima, 'sheet Penerima Menu BMI') : '') : '';
-    heroDanSkor(); banding(); grafik(); treemap(); bmi(); flipKartu(); followUp();
+    heroDanSkor(); banding(); grafik(); risiko(); treemap(); bmi(); jabatan(); lengkap(); flipKartu(); followUp();
   }
 
   var namaPeriode = function () { return { semua: 'sejak awal', bulan: 'bulan ini', minggu: 'minggu ini' }[PERIODE]; };
@@ -202,6 +202,140 @@
     $('bmiDurasi').innerHTML = B.durasi.map(function (d) { return '<div class="bar-baris"><span>' + esc(d[0]) + '</span><div class="trek"><div style="width:' + Math.round(d[1] / mx * 100) + '%;background:#1D5FAD"></div></div><b>' + d[1] + '</b></div>'; }).join('');
     $('bmiBB').innerHTML = B.dBB.n ? 'Dari <b>' + B.dBB.n + '</b> penerima yang sudah lapor ≥ 2 kali: rata-rata perubahan BB <b>' + (B.dBB.rata > 0 ? '+' : '') + String(B.dBB.rata).replace('.', ',') + ' kg</b>, ' + B.dBB.turun + ' orang BB turun.'
       : 'Perubahan BB muncul setelah penerima lapor minimal 2 kali.';
+  }
+
+  /* ---------- donut, sunburst, bubble ---------- */
+  var TAU = Math.PI * 2;
+  function busur(cx, cy, r0, r1, a0, a1) {
+    if (a1 - a0 >= TAU - 1e-6) a1 = a0 + TAU - 1e-4;
+    var p = function (r, a) { return (cx + r * Math.sin(a)).toFixed(2) + ' ' + (cy - r * Math.cos(a)).toFixed(2); }, besar = a1 - a0 > Math.PI ? 1 : 0;
+    return 'M' + p(r1, a0) + 'A' + r1 + ' ' + r1 + ' 0 ' + besar + ' 1 ' + p(r1, a1) + 'L' + p(r0, a1) + 'A' + r0 + ' ' + r0 + ' 0 ' + besar + ' 0 ' + p(r0, a0) + 'Z';
+  }
+  function legenda(items, tot) {
+    return '<div class="leg">' + items.map(function (x) { return '<span><i style="background:' + x[2] + '"></i>' + esc(x[0]) + '</span><b>' + fmt(x[1]) + '</b><span class="p">' + pct(x[1], tot) + '%</span>'; }).join('') + '</div>';
+  }
+  function donut(el, items, tengah, ket) {
+    var tot = items.reduce(function (a, x) { return a + x[1]; }, 0);
+    if (!tot) { $(el).innerHTML = '<p class="kosong">Belum ada data.</p>'; return; }
+    var a = 0, g = '<svg viewBox="0 0 220 220" role="img" aria-label="' + esc(items.map(function (x) { return x[0] + ' ' + x[1]; }).join(', ')) + '">';
+    items.forEach(function (x) { if (!x[1]) return; var b = a + x[1] / tot * TAU; g += '<path d="' + busur(110, 110, 64, 100, a, b) + '" fill="' + x[2] + '" stroke="#fff" stroke-width="2"><title>' + esc(x[0] + ': ' + x[1] + ' (' + pct(x[1], tot) + '%)') + '</title></path>'; a = b; });
+    g += '<text x="110" y="108" text-anchor="middle" font-size="34" font-weight="800" fill="#1E2A33">' + esc(tengah) + '</text><text x="110" y="130" text-anchor="middle" font-size="12" fill="#76838E">' + esc(ket) + '</text></svg>';
+    $(el).innerHTML = g + legenda(items, tot);
+  }
+  var KELOMPOK = [['Gizi kurang', ['Kurus berat', 'Kurus ringan'], '#5E4BA8'], ['Normal', ['Normal'], '#2B7A4B'], ['Gizi lebih', ['Gemuk (BB lebih)', 'Obesitas I', 'Obesitas II'], '#B9372C']];
+  function sunburst(el, kat) {
+    var m = {}; kat.forEach(function (k) { m[k[0]] = k[1]; });
+    var tot = kat.reduce(function (a, k) { return a + k[1]; }, 0);
+    if (!tot) { $(el).innerHTML = '<p class="kosong">Belum ada data.</p>'; return; }
+    var a = 0, g = '<svg viewBox="0 0 240 240" role="img" aria-label="Sunburst status gizi">', leg = [];
+    KELOMPOK.forEach(function (k) {
+      var v = k[1].reduce(function (s2, c) { return s2 + (m[c] || 0); }, 0); if (!v) return;
+      var b = a + v / tot * TAU;
+      g += '<path d="' + busur(120, 120, 34, 72, a, b) + '" fill="' + k[2] + '" stroke="#fff" stroke-width="2"><title>' + esc(k[0] + ': ' + v + ' (' + pct(v, tot) + '%)') + '</title></path>';
+      var a2 = a;
+      k[1].forEach(function (c) { var w = m[c] || 0; if (!w) return; var b2 = a2 + w / tot * TAU;
+        g += '<path d="' + busur(120, 120, 75, 112, a2, b2) + '" fill="' + (WARNA_IMT[c] || k[2]) + '" stroke="#fff" stroke-width="2"><title>' + esc(c + ': ' + w + ' (' + pct(w, tot) + '%)') + '</title></path>';
+        leg.push([c, w, WARNA_IMT[c] || k[2]]); a2 = b2; });
+      a = b;
+    });
+    var lebih = (m['Gemuk (BB lebih)'] || 0) + (m['Obesitas I'] || 0) + (m['Obesitas II'] || 0);
+    g += '<text x="120" y="118" text-anchor="middle" font-size="20" font-weight="800" fill="#1E2A33">' + pct(lebih, tot) + '%</text><text x="120" y="134" text-anchor="middle" font-size="10" fill="#76838E">gizi lebih</text></svg>';
+    $(el).innerHTML = g + legenda(leg, tot);
+  }
+  function risiko() {
+    var L = D.lengkap && D.lengkap[PERIODE];
+    $('subRisk').textContent = L ? 'Periode: ' + namaPeriode() + ' · ' + fmt(L.n) + ' pekerja.' : 'Belum ada skrining ' + namaPeriode() + '.';
+    if (!L) { ['sunburst', 'donutP', 'donutPola'].forEach(function (i) { $(i).innerHTML = '<p class="kosong">Belum ada data.</p>'; }); return; }
+    sunburst('sunburst', L.katIMT.concat([]));
+    donut('donutP', [['P1 – Tinggi', L.p1, '#B9372C'], ['P2 – Sedang', L.p2, '#9A6B00'], ['P3 – Rendah', L.p3, '#2B7A4B']], pct(L.p1, L.n) + '%', 'prioritas tinggi');
+    donut('donutPola', [['Risiko rendah', L.pola.Rendah, '#2B7A4B'], ['Risiko sedang', L.pola.Sedang, '#9A6B00'], ['Risiko tinggi', L.pola.Tinggi, '#B9372C']], String(L.rataPola).replace('.', ','), 'rata skor / 26');
+  }
+  function jabatan() {
+    var L = D.lengkap && D.lengkap[PERIODE], J = L ? L.jab.filter(function (j) { return j.imt != null; }) : [];
+    if (!J.length) { $('bubble').innerHTML = '<p class="kosong">Belum ada data.</p>'; $('tabJab').innerHTML = ''; return; }
+    var W = 760, H = 360, Lm = 56, R = 24, T = 20, B = 46;
+    var xs = J.map(function (j) { return j.imt; }), ys = J.map(function (j) { return j.pola; }), nmax = Math.max.apply(null, J.map(function (j) { return j.n; }));
+    var x0 = Math.min(18, Math.floor(Math.min.apply(null, xs)) - 1), x1 = Math.max(32, Math.ceil(Math.max.apply(null, xs)) + 1), y0 = 0, y1 = Math.max(18, Math.ceil(Math.max.apply(null, ys)) + 2);
+    var X = function (v) { return Lm + (v - x0) / (x1 - x0) * (W - Lm - R); }, Y = function (v) { return T + (1 - (v - y0) / (y1 - y0)) * (H - T - B); };
+    var g = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Bubble chart profil jabatan">';
+    [[18.5, 'IMT 18,5'], [25, 'IMT 25'], [27, 'IMT 27']].forEach(function (z) { if (z[0] > x0 && z[0] < x1) g += '<line x1="' + X(z[0]) + '" x2="' + X(z[0]) + '" y1="' + T + '" y2="' + (H - B) + '" stroke="#D9DFE4" stroke-dasharray="4 4"/><text x="' + (X(z[0]) + 4) + '" y="' + (T + 10) + '" font-size="11" fill="#76838E">' + z[1] + '</text>'; });
+    [0, 9, 18, 26].forEach(function (z) { if (z <= y1) g += '<line x1="' + Lm + '" x2="' + (W - R) + '" y1="' + Y(z) + '" y2="' + Y(z) + '" stroke="#E8ECEF"/><text x="' + (Lm - 8) + '" y="' + (Y(z) + 4) + '" font-size="11" text-anchor="end" fill="#76838E">' + z + '</text>'; });
+    g += '<line x1="' + Lm + '" x2="' + (W - R) + '" y1="' + (H - B) + '" y2="' + (H - B) + '" stroke="#C3CBD2"/>';
+    for (var v = Math.ceil(x0); v <= x1; v += 2) g += '<text x="' + X(v) + '" y="' + (H - B + 16) + '" font-size="11" text-anchor="middle" fill="#76838E">' + v + '</text>';
+    g += '<text x="' + ((Lm + W - R) / 2) + '" y="' + (H - 6) + '" font-size="12" text-anchor="middle" fill="#4A5864">Rata-rata IMT</text><text transform="translate(14 ' + ((T + H - B) / 2) + ') rotate(-90)" font-size="12" text-anchor="middle" fill="#4A5864">Skor pola makan (0–26)</text>';
+    var kotak = [], label = '';
+    J.slice().sort(function (a, b) { return b.n - a.n; }).forEach(function (j) {
+      var r = 10 + Math.sqrt(j.n / nmax) * 34, cx = X(j.imt), cy = Y(j.pola);
+      kotak.push({ x0: cx - r, x1: cx + r, y0: cy - r, y1: cy + r, bulat: true });
+      g += '<circle cx="' + cx + '" cy="' + cy + '" r="' + r.toFixed(1) + '" fill="' + skalaObes(j.obes / 100) + '" fill-opacity=".8" stroke="#fff" stroke-width="2"><title>' + esc(j.jab + ': ' + j.n + ' pekerja, IMT ' + j.imt + ', pola makan ' + j.pola + ', obesitas ' + j.obes + '%') + '</title></circle>';
+      j._r = r; j._cx = cx; j._cy = cy;
+    });
+    // label: coba atas, bawah, kanan, kiri – pilih yang tidak bertabrakan dengan label lain
+    J.slice().sort(function (a, b) { return b.n - a.n; }).forEach(function (j) {
+      var t = j.jab + ' (' + j.n + ')', w = t.length * 6.6, h = 14, r = j._r, cx = j._cx, cy = j._cy;
+      var calon = [[cx, cy - r - 6, 'middle'], [cx, cy + r + 15, 'middle'], [cx + r + 6, cy + 4, 'start'], [cx - r - 6, cy + 4, 'end'], [cx, cy - r - 22, 'middle'], [cx, cy + r + 31, 'middle']];
+      var pilih = calon.find(function (c) {
+        var x0 = c[2] === 'middle' ? c[0] - w / 2 : c[2] === 'start' ? c[0] : c[0] - w, b = { x0: x0, x1: x0 + w, y0: c[1] - h + 3, y1: c[1] + 3 };
+        if (b.x0 < 2 || b.x1 > W - 2 || b.y0 < 2 || b.y1 > H - B) return false;
+        return !kotak.some(function (k) { return !k.bulat && b.x0 < k.x1 && b.x1 > k.x0 && b.y0 < k.y1 && b.y1 > k.y0; });
+      }) || calon[0];
+      var x0 = pilih[2] === 'middle' ? pilih[0] - w / 2 : pilih[2] === 'start' ? pilih[0] : pilih[0] - w;
+      kotak.push({ x0: x0, x1: x0 + w, y0: pilih[1] - h + 3, y1: pilih[1] + 3 });
+      label += '<text x="' + pilih[0] + '" y="' + pilih[1] + '" font-size="12" font-weight="600" text-anchor="' + pilih[2] + '" fill="#1E2A33" paint-order="stroke" stroke="#fff" stroke-width="3">' + esc(t) + '</text>';
+    });
+    g += label;
+    $('bubble').innerHTML = g + '</svg>';
+    $('tabJab').innerHTML = '<div class="tbl-wrap"><table class="tbl"><tr><th>Kelompok</th><th class="a">n</th><th>Aktivitas</th><th class="a">IMT</th><th class="a">% IMT&gt;25</th><th class="a">% Obesitas</th><th class="a">% Obes. sentral</th><th class="a">% Stres tinggi</th><th class="a">Pola makan</th><th class="a">Pengetahuan</th></tr>' +
+      L.jab.map(function (j) { return '<tr><td>' + esc(j.jab) + '</td><td class="a">' + j.n + '</td><td>' + esc(j.akt) + '</td><td class="a">' + nf(j.imt) + '</td><td class="a">' + nf(j.imt25) + '%</td><td class="a">' + nf(j.obes) + '%</td><td class="a">' + nf(j.lp) + '%</td><td class="a">' + nf(j.stres) + '%</td><td class="a">' + nf(j.pola) + '</td><td class="a">' + nf(j.tes) + '</td></tr>'; }).join('') + '</table></div>';
+  }
+  var nf = function (x) { return x == null ? '–' : String(x).replace('.', ','); };
+
+  /* ---------- data lengkap ---------- */
+  function hbar(lbl, v, max, warna, teks, v2, warna2) {
+    return '<div class="hbar"><span>' + esc(lbl) + '</span><div class="trek">' + (v2 != null ? '<div style="width:' + Math.min(100, v2 / max * 100) + '%;background:' + warna2 + '"></div>' : '') +
+      '<div style="width:' + Math.min(100, v / max * 100) + '%;background:' + warna + '"></div></div><b>' + esc(teks) + '</b></div>';
+  }
+  function lengkap() {
+    var L = D.lengkap && D.lengkap[PERIODE];
+    $('subLengkap').textContent = 'Isi yang sama dengan sheet "Dashboard" di spreadsheet. Periode: ' + namaPeriode() + '.';
+    var ids = ['lkUtama', 'lkPerilaku', 'lkKlinis', 'lkTahap', 'lkStres', 'lkTes', 'lkAnemia', 'lkDept'];
+    if (!L) { ids.forEach(function (i) { $(i).innerHTML = '<p class="kosong">Belum ada data ' + namaPeriode() + '.</p>'; }); return; }
+    var pp = function (a, b) { return fmt(a) + ' (' + nf(b ? Math.round(a / b * 1000) / 10 : 0) + '%)'; };
+    var U = [
+      ['Jumlah pekerja diskrining', fmt(L.n) + ' orang', ''], ['Rata-rata IMT', nf(L.rataIMT) + ' kg/m²', 'Normal 18,5–25,0'],
+      ['Gizi kurang (IMT < 18,5)', pp(L.kurus, L.n), 'kurus berat (< 17): ' + L.kurusBerat + ' orang'], ['BB lebih + obesitas (IMT > 25)', pp(L.imt25, L.n), ''],
+      ['Obesitas (IMT > 27)', pp(L.imt27, L.n), 'target Program Fit: IMT < 27'], ['Obesitas II (IMT > 30)', pp(L.imt30, L.n), 'risiko tertinggi'],
+      ['Obesitas sentral', pp(L.lpSentral, L.adaLP), 'dari ' + L.adaLP + ' yang mengisi LP'], ['Hipertensi (≥ 140/90)', pp(L.ht, L.adaTD), 'dari ' + L.adaTD + ' yang mengisi TD'],
+      ['Prioritas tinggi (P1)', pp(L.p1, L.n), 'follow up 2 minggu'], ['Perlu rujukan dokter', fmt(L.rujuk) + ' orang', 'TD ≥ 160/100 atau GDP tinggi'],
+      ['Kandidat Program Fit', fmt(L.kandidatFit) + ' orang', 'IMT > 27, atau > 25 + LP sentral'], ['Rata-rata skor pola makan', nf(L.rataPola) + ' / 26', 'rendah 0–8 · sedang 9–17 · tinggi 18–26'],
+      ['Siap berubah (Persiapan–Pemeliharaan)', pp(L.siapAksi, L.n), L.rataYakin != null ? 'efikasi diri rata-rata ' + nf(L.rataYakin) + ' / 10' : ''],
+      ['Rata-rata nilai pengetahuan gizi', L.rataTes == null ? '–' : nf(L.rataTes) + ' / 100', 'kurang (< 80): ' + L.tesKurang + ' orang'],
+      ['Stres kerja tinggi', L.stres.n ? pp(L.stres.tinggi, L.stres.n) : '–', L.stres.rata != null ? 'rata-rata skor ' + nf(L.stres.rata) + ' / 10 (peserta Program Fit)' : 'diisi peserta Program Fit']
+    ];
+    $('lkUtama').innerHTML = '<div class="daftar-ind">' + U.map(function (x) { return '<div>' + esc(x[0]) + (x[2] ? '<small>' + esc(x[2]) + '</small>' : '') + '</div><div><b>' + esc(x[1]) + '</b></div>'; }).join('') + '</div>';
+    $('lkPerilaku').innerHTML = L.perilaku.map(function (x) { return hbar(x[0], x[1], 100, '#B9372C', nf(x[1]) + '%', x[2], '#F1C6C0'); }).join('') + '<p class="kecil">Angka = % risiko tinggi; ' + 'arahkan kursor ke batang untuk melihat % perlu perbaikan.</p>';
+    $('lkPerilaku').querySelectorAll('.hbar').forEach(function (e, i) { e.title = L.perilaku[i][0] + ': risiko tinggi ' + nf(L.perilaku[i][1]) + '%, perlu perbaikan ' + nf(L.perilaku[i][2]) + '%'; });
+    $('lkKlinis').innerHTML = L.klinis.map(function (k) { var p = k[2] ? Math.round(k[1] / k[2] * 1000) / 10 : 0; return hbar(k[0], p, 100, '#1D5FAD', nf(p) + '%') .replace('</b></div>', ' <span style="color:#76838E;font-weight:500">' + k[1] + '/' + k[2] + '</span></b></div>'); }).join('');
+    var tot = L.tahap.reduce(function (a, t) { return a + t[1]; }, 0);
+    $('lkTahap').innerHTML = tot ? L.tahap.map(function (t) { return hbar(t[0], t[1], Math.max(1, tot), '#1D5FAD', fmt(t[1])); }).join('') + '<p class="kecil">Diisi peserta Program Fit (' + tot + ' orang).</p>' : '<p class="kosong">Belum ada peserta Program Fit yang mengisi.</p>';
+    var S = L.stres;
+    $('lkStres').innerHTML = S.n ? hbar('Stres tinggi', S.tinggi, S.n, '#B9372C', fmt(S.tinggi)) + hbar('Stres sedang', S.sedang, S.n, '#9A6B00', fmt(S.sedang)) + hbar('Stres rendah', S.n - S.tinggi - S.sedang, S.n, '#2B7A4B', fmt(S.n - S.tinggi - S.sedang)) +
+      S.item.map(function (i) { return hbar('Sering: ' + i[0], i[1], 100, '#4A5864', nf(i[1]) + '%'); }).join('') : '<p class="kosong">Diisi peserta Program Fit; belum ada data.</p>';
+    $('lkTes').innerHTML = L.tes.length ? L.tes.map(function (t) {
+      return '<div style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;font-size:14px;font-weight:600"><span>' + esc(t.nama) + '</span><span>' + nf(t.rata) + ' <span style="color:#76838E;font-weight:500">· n ' + t.n + '</span></span></div>' +
+        '<div class="batang-tumpuk" style="height:22px;margin-top:6px">' + [[t.baik, '#2B7A4B'], [t.cukup, '#9A6B00'], [t.kurang, '#B9372C']].filter(function (x) { return x[0]; }).map(function (x) { return '<div style="flex:' + x[0] + ';background:' + x[1] + ';font-size:12px">' + x[0] + '</div>'; }).join('') + '</div></div>';
+    }).join('') + '<details class="rinci"><summary>Analisis per soal</summary><div class="tbl-wrap"><table class="tbl"><tr><th>Soal</th><th class="a">% tepat</th><th class="a">% salah</th><th class="a">Rata poin</th></tr>' +
+      L.tes.map(function (t) { return t.item.map(function (i) { return '<tr><td>' + esc(i[0]) + '</td><td class="a">' + nf(i[1]) + '%</td><td class="a">' + nf(i[2]) + '%</td><td class="a">' + nf(i[3]) + '</td></tr>'; }).join(''); }).join('') + '</table></div></details>'
+      : '<p class="kosong">Belum ada data tes.</p>';
+    var A = L.anemia;
+    var AN = [['Anemia / suspek anemia', pp(A.suspek, L.n)], ['Hb di bawah normal', pp(A.hbRendah, A.adaHb) + ' dari ' + A.adaHb + ' yang mengisi Hb'], ['– laki-laki (Hb < 13)', A.hbRendahL + ' dari ' + A.nL + ' pekerja laki-laki'],
+      ['– perempuan (Hb < 12; hamil < 11)', A.hbRendahP + ' dari ' + A.nP + ' pekerja perempuan'], ['Anemia berat (Hb < 8) – dirujuk', fmt(A.berat)], ['Suspek anemia, belum cek Hb', fmt(A.cekHb)],
+      ['Jarang makan lauk hewani (≤ 2×/minggu)', fmt(A.jarangHewani)], ['Sering minum teh/kopi saat makan', fmt(A.tehSering)], ['Haid > 7 hari / berlebihan', fmt(A.haidBanyak)]]
+      .concat(A.gejala.map(function (g) { return ['Gejala: ' + g[0], g[1] + ' dari ' + A.isi + ' yang mengisi']; }))
+      .concat([['Ibu hamil', String(A.hamil)], ['Ibu menyusui', String(A.menyusui)], ['Risiko KEK (LILA < 23,5 cm)', String(A.kek)], ['TTD tidak teratur', String(A.ttdTidak)], ['Tanda bahaya kehamilan (dirujuk)', String(A.bahayaHamil)]]);
+    $('lkAnemia').innerHTML = '<div class="daftar-ind">' + AN.map(function (x) { return '<div>' + esc(x[0]) + '</div><div><b>' + esc(x[1]) + '</b></div>'; }).join('') + '</div><p class="kecil" style="margin-top:8px">Angka ibu hamil/menyusui 1–2 ditulis "&lt; 3" demi kerahasiaan.</p>';
+    $('lkDept').innerHTML = '<div class="tbl-wrap"><table class="tbl"><tr><th>Departemen</th><th class="a">n</th><th class="a">% IMT &gt; 25</th><th class="a">% Obesitas sentral</th><th class="a">% P1</th><th class="a">Rata-rata IMT</th></tr>' +
+      L.dept.map(function (d) { return '<tr><td>' + esc(d[0]) + '</td><td class="a">' + d[1] + '</td><td class="a">' + nf(d[2]) + '%</td><td class="a">' + nf(d[3]) + '%</td><td class="a">' + nf(d[4]) + '%</td><td class="a">' + nf(d[5]) + '</td></tr>'; }).join('') + '</table></div>';
   }
 
   /* ---------- flip card ---------- */
