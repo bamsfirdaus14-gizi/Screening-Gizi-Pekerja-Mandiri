@@ -53,6 +53,10 @@
     $('gerbang').hidden = true; $('dash').hidden = false;
     $('heroSite').textContent = D.instansi + ' · ' + D.site;
     $('kakiWaktu').textContent = 'Data diperbarui ' + D.dibuat + ' WITA. Total ' + fmt(D.konsultasi.total) + ' kunjungan konsultasi (' + fmt(D.konsultasi.followUp) + ' follow up).';
+    var L = D.link || {}, a = function (u, t) { return u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(t) + '</a>' : ''; };
+    $('kakiLink').innerHTML = [a(L.dataWeb, 'Semua angka dashboard ini di spreadsheet'), a(L.kepatuhan, 'Kepatuhan BMI per orang'), a(L.spreadsheet, 'Buka spreadsheet')].filter(Boolean).join(' · ') +
+      (L.spreadsheet ? ' <span>(hanya untuk yang diberi akses spreadsheet)</span>' : '');
+    $('linkBmi').innerHTML = L.kepatuhan ? 'Daftar nama, tanggal lapor terakhir, dan status tiap penerima: ' + a(L.kepatuhan, 'sheet Kepatuhan BMI') + (L.penerima ? ' · daftar penerima: ' + a(L.penerima, 'sheet Penerima Menu BMI') : '') : '';
     heroDanSkor(); banding(); grafik(); treemap(); bmi(); flipKartu(); followUp();
   }
 

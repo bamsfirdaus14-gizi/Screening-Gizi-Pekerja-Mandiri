@@ -127,6 +127,7 @@ section{margin-top:36px}
 .fu-ket{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--ink2);margin-top:10px}
 .kosong{color:var(--ink3);font-size:14.5px;margin:0}
 
+.tautan-sheet{margin:-6px 0 14px;font-size:14px} .tautan-sheet a,.kaki a{color:var(--biru);font-weight:600}
 .h3{font-size:15px;font-weight:700;margin:0 0 12px}
 .bmi{display:grid;grid-template-columns:1.15fr 1fr 1fr;gap:12px}
 .bmi-angka{display:flex;align-items:baseline;gap:10px;margin-bottom:14px}
