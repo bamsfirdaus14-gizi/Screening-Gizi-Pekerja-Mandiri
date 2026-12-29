@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard Gizi Pekerja – PT Patra Supplies &amp; Services</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#1E2A33">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231E2A33'/%3E%3Cpath d='M18 40c6 8 22 8 28 0M22 26h20' stroke='%23F2B300' stroke-width='6' stroke-linecap='round' fill='none'/%3E%3C/svg%3E">
+<link rel="preload" href="assets/fonts/plus-jakarta-sans-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/dash.css">
+</head>
+<body>
+
+<!-- Masuk dengan PIN -->
+<section id="gerbang" class="gerbang">
+  <form id="formPin" class="kotakPin" autocomplete="off">
+    <p class="kecil">PT Patra Supplies &amp; Services · Site PT BUMA Adaro</p>
+    <h1>Dashboard Gizi Pekerja</h1>
+    <p>Data gabungan hasil skrining gizi, tanpa nama. Masukkan PIN dari ahli gizi.</p>
+    <label for="pin">PIN</label>
+    <input id="pin" name="pin" type="password" inputmode="text" required minlength="4" autofocus>
+    <button type="submit" id="tombolPin">Buka dashboard</button>
+    <p id="pesanPin" class="pesan" role="alert"></p>
+  </form>
+</section>
+
+<main id="dash" hidden>
+  <!-- Hero -->
+  <header class="hero">
+    <div class="hero-isi">
+      <div class="hero-atas">
+        <p class="kecil" id="heroSite"></p>
+        <div class="periode" role="tablist" aria-label="Periode">
+          <button role="tab" data-p="semua" aria-selected="true">Semua</button>
+          <button role="tab" data-p="bulan" aria-selected="false">Bulan ini</button>
+          <button role="tab" data-p="minggu" aria-selected="false">Minggu ini</button>
+        </div>
+      </div>
+      <div class="hero-utama">
+        <div class="angka-raksasa"><span id="heroN">0</span><small>pekerja diskrining</small></div>
+        <p class="hero-kalimat" id="heroKalimat"></p>
+      </div>
+      <dl class="hero-tiga" id="heroTiga"></dl>
+      <p class="hero-catatan" id="heroCatatan"></p>
+    </div>
+  </header>
+
+  <div class="isi">
+    <section aria-labelledby="hSkor">
+      <h2 id="hSkor">Skor utama</h2>
+      <p class="sub" id="subSkor"></p>
+      <div class="skor" id="skor"></div>
+    </section>
+
+    <section aria-labelledby="hBanding">
+      <h2 id="hBanding">Dibanding periode sebelumnya</h2>
+      <div class="banding" id="banding"></div>
+    </section>
+
+    <section aria-labelledby="hTren">
+      <div class="judul-baris">
+        <h2 id="hTren">Konsultasi dari waktu ke waktu</h2>
+        <div class="tukar" role="tablist" aria-label="Rentang grafik">
+          <button role="tab" data-g="mingguan" aria-selected="true">Per minggu</button>
+          <button role="tab" data-g="bulanan" aria-selected="false">Per bulan</button>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="legenda"><span class="lg baru"></span>Skrining baru <span class="lg fu"></span>Follow up <span class="lg obes"></span>Obesitas (IMT &gt; 27)</div>
+        <div id="grafik" class="grafik"></div>
+      </div>
+    </section>
+
+    <section aria-labelledby="hPeta">
+      <div class="judul-baris">
+        <h2 id="hPeta">Komposisi</h2>
+        <div class="tukar" role="tablist" aria-label="Isi treemap">
+          <button role="tab" data-t="imt" aria-selected="true">Status gizi</button>
+          <button role="tab" data-t="dept" aria-selected="false">Departemen</button>
+          <button role="tab" data-t="mess" aria-selected="false">Mess</button>
+        </div>
+      </div>
+      <p class="sub" id="subPeta"></p>
+      <div class="panel"><div id="treemap" class="treemap"></div></div>
+    </section>
+
+    <section aria-labelledby="hPrio">
+      <h2 id="hPrio">Prioritas &amp; tindak lanjut</h2>
+      <p class="sub">Ketuk kartu untuk melihat artinya dan tindakan yang dilakukan.</p>
+      <div class="flip" id="flip"></div>
+    </section>
+
+    <section aria-labelledby="hFU">
+      <h2 id="hFU">Hasil follow up</h2>
+      <div class="panel fu-panel" id="fuPanel"></div>
+    </section>
+
+    <footer class="kaki">
+      <p id="kakiWaktu"></p>
+      <p>Hanya data gabungan. Data per orang tetap di spreadsheet ahli gizi. <button type="button" id="keluar" class="tautan">Keluar</button></p>
+    </footer>
+  </div>
+</main>
+
+<script src="assets/dash.js"></script>
+</body>
+</html>
